@@ -1,0 +1,9 @@
+*.bin
+*.BIN
+*.DAT
+*.dat
+*.zip
+*.txt
+!analysis/*.txt
+__pycache__/
+*.pyc

@@ -1,0 +1,100 @@
+000000: b        #0x10000
+000004: mrc      p15, #0, r0, c0, c0, #5
+000008: and      r0, r0, #3
+00000C: cmp      r0, #0
+000010: bne      #0xa0
+000014: mrc      p15, #0, r0, c1, c0, #0
+000018: tst      r0, #5
+00001C: bne      #0xa0
+000020: movw     r0, #0x100
+000024: movt     r0, #0
+000028: movw     r1, #0x8000
+00002C: movt     r1, #3
+000030: movw     r2, #0x10c8
+000034: movt     r2, #0
+000038: bl       #0x8c
+00003C: movw     r0, #0x11c8
+000040: movt     r0, #0
+000044: movw     r1, #0x800
+000048: movt     r1, #2
+00004C: movw     r2, #0x1b88
+000050: movt     r2, #0
+000054: bl       #0x8c
+000058: dsb      sy
+00005C: mov      r0, #0
+000060: mcr      p15, #0, r0, c7, c1, #0
+000064: mcr      p15, #0, r0, c7, c1, #6
+000068: dsb      sy
+00006C: isb      sy
+000070: movw     sp, #0x8000
+000074: movt     sp, #3
+000078: movw     lr, #0x909c
+00007C: movt     lr, #3
+000080: movw     ip, #0x8000
+000084: movt     ip, #3
+000088: bx       ip
+00008C: ldr      r3, [r0], #4
+000090: str      r3, [r1], #4
+000094: subs     r2, r2, #4
+000098: bne      #0x8c
+00009C: bx       lr
+0000A0: b        #0xa0
+0000A4: andeq    r0, r0, r0
+0000A8: andeq    r0, r0, r0
+0000AC: andeq    r0, r0, r0
+0000B0: andeq    r0, r0, r0
+0000B4: andeq    r0, r0, r0
+0000B8: andeq    r0, r0, r0
+0000BC: andeq    r0, r0, r0
+0000C0: andeq    r0, r0, r0
+0000C4: andeq    r0, r0, r0
+0000C8: andeq    r0, r0, r0
+0000CC: andeq    r0, r0, r0
+0000D0: andeq    r0, r0, r0
+0000D4: andeq    r0, r0, r0
+0000D8: andeq    r0, r0, r0
+0000DC: andeq    r0, r0, r0
+0000E0: andeq    r0, r0, r0
+0000E4: andeq    r0, r0, r0
+0000E8: andeq    r0, r0, r0
+0000EC: andeq    r0, r0, r0
+0000F0: andeq    r0, r0, r0
+0000F4: andeq    r0, r0, r0
+0000F8: andeq    r0, r0, r0
+0000FC: andeq    r0, r0, r0
+000100: push     {r4, r5, r6, lr}
+000104: ldr      r4, [pc, #0x70]
+000108: ldr      r5, [r4]
+00010C: ldr      r3, [pc, #0x6c]
+000110: mov      ip, #0
+000114: str      ip, [r3]
+000118: ldr      ip, [pc, #0x64]
+00011C: sub      r3, r3, #0xc
+000120: str      ip, [r3]
+000124: ldr      ip, [pc, #0x5c]
+000128: add      r3, r3, #4
+00012C: str      ip, [r3]
+000130: mvn      ip, #0xfe00
+000134: sub      r3, r3, #8
+000138: str      ip, [r3]
+00013C: ldr      ip, [pc, #0x48]
+000140: sub      r3, r3, #8
+000144: str      ip, [r3]
+000148: add      r3, r3, #4
+00014C: add      ip, ip, #0x1f
+000150: str      ip, [r3]
+000154: ldr      ip, [pc, #0x34]
+000158: add      r3, r3, #0x18
+00015C: str      ip, [r3]
+000160: dsb      sy
+000164: bl       #0x8b0
+000168: ldr      r3, [r4]
+00016C: bfi      r5, r3, #0, #0x1f
+000170: str      r5, [r4]
+000174: dsb      sy
+000178: pop      {r4, r5, r6, pc}
+010000: cpsid    if
+010004: ldr      sp, [pc, #8]
+010008: bl       #0x10034
+01000C: mov      ip, #4
+010010: bx       ip
