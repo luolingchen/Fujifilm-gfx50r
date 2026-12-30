@@ -9,27 +9,40 @@
 
 | 路径 | 内容 |
 |------|------|
-| `analysis/fxblue_findings.md` | 阶段一结论：FM_XPP.BIN 容器结构、代码区地址映射、FX蓝字符串/引用点 |
+| `analysis/fxblue_findings.md` | 总览笔记：容器骨架、修正后的映射、字符串与引用点、下一步 |
+| `analysis/ffboot_apply_loop.md` | **任务 1**：ffboot 的 FMBPATCH 应用循环 + FM_XPP 真实装载图（32 条记录全表、flags 语义、地址约束） |
+| `analysis/fxblue_vs_cc_entry.md` | **任务 2**：FX蓝 `color_chrome_fx_blue_entry` vs CC效果 `color_chrome_effect_entry` 描述符逐字段对照 |
 | `analysis/ffboot_hi.txt` | ffboot.bin 高区（加载器）ARM 反汇编 |
 | `analysis/ffboot_dis.txt` | ffboot.bin 低区反汇编片段 |
-| `scripts/` | 一次性分析脚本（字符串提取、段表解析、movw/movt 常量扫描等） |
+| `scripts/` | 分析脚本（分段重建、字面量→字符串引用、数据表解析、ffboot 带注释反汇编） |
 
 ## 已确认要点
 
 1. **原厂固件没有这个功能**：X-E3 v1.32 (FWUP0014.DAT) 与 GFX 50R (GXUP0002.DAT) 全盘都只有
    `彩色效果` / `COLOR CHROME EFFECT`，不存在任何 `FX` / `FX BLUE` 字符串。
-2. **功能来自 XE3-B-2 的 `FM_XPP.BIN`**（233,400 B），这是一套第三方功能注册框架（FMBPATCH / FMDU / OUTC），
+2. **功能来自 XE3-B-2 的 `FM_XPP.BIN`**（233,400 B），第三方功能注册框架（FMBPATCH / FMDU / FMBR / OUTC），
    里面同时注册了 `color_chrome_effect`（CC效果）与 `color_chrome_fx_blue`（FX蓝）两个菜单项。
-3. 容器解析：`FMDU` → 主块 `FMBPATCH`，`0x218` 起 31 条 20 字节记录 `[type, addr, len, pad, fileoff]`；
-   代码区文件偏移 ↔ 运行时地址映射 `runtime = file_offset + 0x02EDFB18`。
-4. 关键字符串与代码引用点见 `analysis/fxblue_findings.md`。
+3. **装载图（已修正）**：外层 FMBPATCH → FMDU（2 个子块 FMBPATCH）→ 主块 `0x188`：
+   - 头 0x80；`+0x34/+0x3C` = 12B/20B 记录表偏移，`+0x40` = 20B 记录数 = **32**（file 0x208..0x488）
+   - 记录格式 `[addr, len, aux, fileoff, flags]`；flags：`5` 代码有载荷 / `4` 数据有载荷 / `13` / `12` 零填充（BSS）
+   - `+0x44=0x300, +0x48=0x7390` → FMBR 段（file 0x488..0x7818，含 boot 补丁代码）
+   - `+0x50=0x7690, +0x54=0x317A0` → 载荷区（file 0x7818..0x38FB8，`payload = 0x7818 + fileoff`）
+   - 线性映射：**rec0 代码 `runtime = file + 0x02ED87E8`**，**rec1 只读数据 `runtime = file + 0x2F529B0`**，
+     rec26 BSS `0x02F925D0..0x02FF1E64`（0x5F894 B，运行时清零）
+4. **FX蓝 vs CC效果**：同组（group 1）、同类型（0x00020000）、共用选项 `OFF/WEAK/STRONG` 与 `effect` 键；
+   差异只在键名/序号（2 vs 3）、两处 UI 标签、两条回调链（file 0x28C30/0x28E58 vs 0x28C40/0x28EC4）
+   与两套运行期槽（`0x02FA9524/0x02FA952C` vs `0x02FA9530/0x02FA953C`）。
+5. **still-pass 钩子已定位**：`"fm_enroll_color_chrome_still_pass"` → 命名模块注册表 file 0x2D618，
+   处理体 file 0x28C9C，上下文 BSS 0x02FACA60。
 
 ## 进行中
 
-- [ ] ffboot 的 FMBPATCH 应用循环（t=4/5/13 语义、rec25 无载荷区、尾部区落点）
-- [ ] 入口注册函数群（`0x1BA9C..0x1C2E4`）还原 FX蓝 vs CC效果 描述符差异
-- [ ] 定位 `fm_enroll_color_chrome_still_pass` 的 still-pass 处理
-- [ ] 确认 GFX 50R 图像管线能否承接 `color_chrome_fx_blue` 参数
+- [x] ffboot 的 FMBPATCH 应用循环（flags 语义、无载荷区、载荷落点）
+- [x] 入口注册函数群（`0x1BA9C..0x1C2E4`）还原 FX蓝 vs CC效果 描述符差异
+- [x] 定位 `fm_enroll_color_chrome_still_pass` 的引用点
+- [ ] 读 file 0x28C30..0x28F00，恢复 `effect ∈ {off,weak,strong}` → 图像参数的落地链
+- [ ] 确认 A/B 两组 BSS 槽位与 FX蓝/CC效果 的对应关系
+- [ ] 确认 GFX 50R 图像管线能否承接 `color_chrome_fx_blue` 参数（50R 是否只有 CC效果 一项）
 
 ## 复现前提
 
@@ -38,4 +51,4 @@
 - `GXUP0002.DAT`（GFX 50R 固件）
 - `XE3-B-2.zip`、`gfx50r-tetss1.zip`、`xe350-r1.zip`（第三方 mod 包）
 
-脚本里的路径为作者本机绝对路径，按需修改。
+脚本里的路径为作者本机绝对路径，按需修改（`xfer/xe3b2_fmxpp.bin` = 从 XE3-B-2 解出的 FM_XPP.BIN）。
